@@ -6,15 +6,15 @@ Since then, I’ve been giving newer models the same description of Gravity Gard
 
 > an interactive cosmic playground where you click anywhere on the screen to place glowing stars, and thousands of tiny colored particles swirl and orbit around them just like planets and comets in space. The more stars you place, the more complex and beautiful the flowing patterns become — particles get pulled in different directions, spiral inward, slingshot around, and leave glowing trails behind them. It's part toy, part art — a living, breathing galaxy you create with your clicks.
 
-| Model | Release date | Demo |
+| Model | First linked in README | Demo |
 | --- | --- | --- |
-| GPT-6.3 Astra | [Dec 11, 2026](https://help.openai.com/en/articles/9624314-model-release-notes) | [Stardrift](https://jayl-dev.github.io/gravity-garden/gpt-6-3-astra-stardrift.html) |
-| Claude Sonnet 5.5 | [Sep 28, 2026](https://www.anthropic.com/news/models) | [Stardrift](https://claude.ai/artifact/QTSbdMffXL6Ro8ggxSMJh1) |
-| DeepSeek V4 Pro | [Aug 13, 2026](https://api-docs.deepseek.com/news/news260813/) | [Galaxy (revised)](https://jayl-dev.github.io/gravity-garden/deepseek-v4-pro-galayx.html) |
-| Kimi K3 | [Jul 16, 2026](https://www.moonshot.ai/) | [Galaxy](https://62vxvioiu6azk.kimi.page) |
-| GPT-5.6 Sol | [Jul 9, 2026](https://help.openai.com/en/articles/9624314-model-release-notes) | [Cosmic Playground](https://jayl-dev.github.io/gravity-garden/cosmic_playground.html) · [Revised version](https://jayl-dev.github.io/gravity-garden/cosmic_playground(1).html) |
-| Claude Fable 5 | [Jun 9, 2026](https://www.anthropic.com/news/models) | [Stellar Garden](https://jayl-dev.github.io/gravity-garden/stellar-garden.html) |
-| Claude Fable 5.5 | Unverified | [Stardust Loom](https://claude.ai/artifact/9qhRYUUDg5GdnqBJXr5Ddn) |
+| GPT-6.3 Astra | [Dec 14, 2026](https://github.com/jayl-dev/gravity-garden/commit/934fa50c9e30894264df483dc7115c10f52e8eec) | [Stardrift](https://jayl-dev.github.io/gravity-garden/gpt-6-3-astra-stardrift.html) |
+| Claude Sonnet 5.5 | [Sep 29, 2026](https://github.com/jayl-dev/gravity-garden/commit/735b03dd4a426405ef09b4ad08e6788486a9ed18) | [Stardrift](https://claude.ai/artifact/QTSbdMffXL6Ro8ggxSMJh1) |
+| Claude Fable 5.5 | [Sep 22, 2026](https://github.com/jayl-dev/gravity-garden/commit/f6beaea0b44cb231f9874683bb99b3d22aa68cc3) | [Stardust Loom](https://claude.ai/artifact/9qhRYUUDg5GdnqBJXr5Ddn) |
+| DeepSeek V4 Pro | [Aug 15, 2026](https://github.com/jayl-dev/gravity-garden/commit/f8a6258d760b91b44809c3c5045291c41cb310d4) | [Galaxy (revised)](https://jayl-dev.github.io/gravity-garden/deepseek-v4-pro-galayx.html) |
+| Kimi K3 | [Jul 16, 2026](https://github.com/jayl-dev/gravity-garden/commit/5f5c4cd20552113ad3a4ffe85b85b335ebcac282) | [Galaxy](https://62vxvioiu6azk.kimi.page) |
+| GPT-5.6 Sol | [Jul 10, 2026](https://github.com/jayl-dev/gravity-garden/commit/af1d15ac21924bb0f2ca3b0c051d3146bf4d40c3) | [Cosmic Playground](https://jayl-dev.github.io/gravity-garden/cosmic_playground.html) · [Revised version](https://jayl-dev.github.io/gravity-garden/cosmic_playground(1).html) |
+| Claude Fable 5 | [Jun 11, 2026](https://github.com/jayl-dev/gravity-garden/commit/11c47fae1a0b0839857429de95884f805f3df84a) | [Stellar Garden](https://jayl-dev.github.io/gravity-garden/stellar-garden.html) |
 
 ## How Gravity Garden started
 
