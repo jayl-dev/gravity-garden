@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stardrift — Gravity playground</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#03040e;color:#f6f5ff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+header,footer,nav,button,h1,#colors{display:flex;align-items:center}
+header,footer{position:fixed;pointer-events:none;left:0;right:0}
+header{top:0;justify-content:space-between;padding:max(24px,env(safe-area-inset-top)) 3vw}
+h1{font:normal 32px Georgia,serif;letter-spacing:-1.4px;margin:0;gap:11px;text-shadow:0 1px 12px #04051a}
+h1 svg{width:44px;height:44px;color:#cdc3ff}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+button,nav{background:#0e1022bf;border:1px solid #e1dcff30;backdrop-filter:blur(20px);pointer-events:auto}
+button{position:relative;justify-content:center;cursor:pointer;border-radius:50%;width:44px;height:44px;color:#e9e8ff;padding:0;transition:background .2s}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(hover:hover){
+button:hover:enabled{background:#c8cdff22}
+button:hover:enabled:after{content:attr(aria-label);position:absolute;bottom:calc(100% + 16px);white-space:nowrap;font:12px system-ui;background:#16172e;padding:6px 10px;border-radius:8px}
+header button:hover:after{top:calc(100% + 10px);bottom:auto;right:0}
+}
+aside{display:flex;gap:10px}
+footer{bottom:max(30px,env(safe-area-inset-bottom));flex-direction:column;gap:18px}
+#hint{display:flex;align-items:center;gap:8px;letter-spacing:.2px;text-shadow:0 1px 6px black,0 0 15px #020419;transition:opacity .6s}
+#hint svg{width:17px;color:#ded7ff}
+nav{border-radius:40px;padding:8px 12px;box-shadow:0 8px 38px #0005,inset 0 1px #ffffff09}
+nav button{border:0;background:none;backdrop-filter:none}
+#colors{padding:0 9px;margin:0 7px;position:relative}
+#colors:before,#colors:after{content:'';position:absolute;left:0;width:1px;height:24px;background:#ffffff30}
+#colors:after{left:auto;right:0}
+#colors button{width:40px}
+#colors button:before{content:'';width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 40% 34%,white -25%,var(--light) 42%,var(--color));box-shadow:0 0 14px var(--color)}
+#colors button[aria-pressed=true]:before{outline:1.5px solid #fff;outline-offset:5px}
+#sound[aria-pressed=true]{color:#cfadff;background:#292245}
+#status{position:absolute;clip-path:inset(100%)}
+@media(max-width:520px){
+header{padding:20px 16px}h1{font-size:26px;gap:6px}h1 svg{width:36px}
+button,#colors button{width:min(11vw,40px);height:40px}
+nav{padding:7px}#colors{padding:0 1vw;margin:0 1vw}footer{bottom:max(20px,env(safe-area-inset-bottom))}
+}
+</style>
+<canvas id="space" aria-label="Gravity playground. Click or tap to place a star. Use arrow keys and Enter to place stars with the keyboard." tabindex="0"></canvas>
+<header>
+<h1><svg viewBox="0 0 48 48" stroke-width="1.4"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="24" ry="6.5" transform="rotate(-36 24 24)"/><path fill="currentColor" stroke="none" d="M33 1 Q34 8 40 9 Q34 10 33 17 Q32 10 26 9 Q32 8 33 1"/><circle cx="13" cy="35" r="2" fill="white"/></svg>Stardrift</h1>
+<aside>
+<button id="sound" aria-label="Enable sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg></button>
+<button id="expand" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+</aside>
+</header>
+<footer>
+<div id="hint"><svg viewBox="0 0 24 24"><path d="M4 3l6 17 2.5-7.5L20 10zM13 2v3m5 1 2-2M3 13H1"/></svg>Click anywhere to add a star</div>
+<nav aria-label="Galaxy controls">
+<button id="pause" aria-label="Pause"></button>
+<div id="colors" role="group" aria-label="Star color"></div>
+<button id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8 5 3 10l5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -1)"/></svg></button>
+<button id="clear" aria-label="Clear stars"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7"/></svg></button>
+</nav>
+<span id="status" aria-live="polite"></span>
+</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('space'), ctx=canvas.getContext('2d',{alpha:false});
+const sky=document.createElement('canvas'), bg=sky.getContext('2d');
+const palette=[
+ ['Violet','#8443ff','#bf98ff','#6749ff','#a16aff','#ebaaff'],
+ ['Ice blue','#008aff','#75efff','#266aff','#38caff','#98fbff'],
+ ['Rose','#ff347d','#ff96bd','#d23495','#ff619d','#ffbca7'],
+ ['Gold','#ff8924','#ffdc86','#fe6733','#ffae54','#fff4ae']
+];
+const rand=Math.random, tau=2*Math.PI;
+let W,H,D,unit,stars=[],particles=[],historyStack=[],color=0,elapsed=0,aim=null;
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function halo(c,x,y,r,tint,alpha){
+ const g=c.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,tint);g.addColorStop(.38,tint+'55');g.addColorStop(1,tint+'00');
+ c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.globalAlpha=1;
+}
+function backdrop(){
+ bg.fillStyle='#030410';bg.fillRect(0,0,W,H);
+ bg.globalCompositeOperation='lighter';
+ for(let i=0;i<650;i++){
+  const t=rand(), x=W*t, y=H*(.85-.7*t+.12*Math.sin(t*8)+(rand()+rand()-1)*.45);
+  halo(bg,x,y,(.01+rand()**3*.32)*unit,t<.53?'#482398':'#124a95',.015+rand()*.032);
+ }
+ for(let i=0;i<W*H/310;i++){
+  const x=W*rand(),y=H*rand(),s=.28+rand()**6*1.05;
+  if(s>1.18)halo(bg,x,y,6,'#7c98ff',.32);
+  bg.globalAlpha=.21+.65*rand();bg.fillStyle=['#bcbbff','#92caff','#ffcfab','#ffffff'][i%4];
+  bg.beginPath();bg.arc(x,y,s,0,tau);bg.fill();
+ }
+ bg.globalAlpha=1;bg.globalCompositeOperation='source-over';
+}
+function resize(){
+ W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio,2);
+ unit=Math.min(W,H*1.48);
+ for(const c of [canvas,sky]){c.width=W*D;c.height=H*D;c.getContext('2d').setTransform(D,0,0,D,0,0)}
+ backdrop();
+ for(const s of stars){s.x=s.u*W;s.y=s.v*H}
+ aim=null;seed();draw();
+}
+function star(u,v,k){return {u,v,x:u*W,y:v*H,k,phase:rand()*tau,birth:elapsed}}
+/* Project a tilted orbital plane into the screen. Each particle starts on
+   a loose spiral arm with a spread of orbital energies. */
+function spawn(p,s){
+ const r=unit*(.012+.315*rand()**1.45),a=s.phase+elapsed*.11-4.9*r/(unit*.315)
+  +Math.floor(rand()*2)*Math.PI+(rand()<.52?rand()*tau:(rand()+rand()-1)*.66);
+ const x=Math.cos(a),y=Math.sin(a), speed=Math.sqrt(0.014*unit**3/r)*(.65+rand()*.55);
+ p.x=s.x+r*(x+.27*y);p.y=s.y+r*(.64*y-.28*x);
+ p.vx=speed*(-y+.27*x);p.vy=speed*(.64*x+.28*y);
+ p.life=2+rand()*10;p.c=s.k*3+Math.floor(rand()*3);
+ p.size=.42+rand()**5*1.55;p.z=(rand()+rand()-1)*unit*.018;
+ p.n=0;
+}
+function seed(){
+ particles=[];
+ if(!stars.length)return;
+ const count=Math.min(9600,Math.round(2900+unit*1.7+stars.length*560));
+ for(let i=0;i<count;i++){
+  let p={trail:new Float32Array(24)};
+  spawn(p,stars[i%stars.length]);p.life*=rand();particles.push(p);
+ }
+ for(let i=0;i<12;i++)step(1/60);
+}
+let head=0;
+function step(dt){
+ head=(head+2)%24;
+ const G=.014*unit**3,soft=(unit*.012)**2,drag=Math.exp(-.034*dt);
+ for(const p of particles){
+  if((p.life-=dt)<0||p.x< -80||p.y< -80||p.x>W+80||p.y>H+80)
+   spawn(p,stars[Math.floor(rand()*stars.length)]);
+  p.trail[head]=p.x;p.trail[head+1]=p.y+p.z;p.n=Math.min(p.n+1,12);
+  let ax=0,ay=0;
+  for(const s of stars){
+   const dx=s.x-p.x,dy=s.y-p.y;
+   const X=(.64*dx-.27*dy)/.7156,Y=(.28*dx+dy)/.7156;
+   const q=X*X+Y*Y+soft, f=G/(q*Math.sqrt(q));
+   ax+=dx*f;ay+=dy*f;
+  }
+  p.vx=(p.vx+ax*dt)*drag;p.vy=(p.vy+ay*dt)*drag;
+  p.x+=dt*p.vx;p.y+=dt*p.vy;
+ }
+}
+function sun(s){
+ const {x,y,k}=s, c=palette[k],r=(.95+.05*Math.sin(elapsed*2+s.phase))*Math.min(1,unit/800)+.35;
+ halo(ctx,x,y,unit*.21,c[1],.23);
+ halo(ctx,x,y,65*r,c[1],.8);halo(ctx,x,y,24*r,c[2],1);
+ ctx.save();ctx.translate(x,y);ctx.rotate(-.18);
+ for(let i=0;i<2;i++){
+  ctx.save();ctx.scale(1,.04);halo(ctx,0,0,r*(i?38:72),c[2],.92);ctx.restore();ctx.rotate(Math.PI/2);
+ }
+ ctx.restore();halo(ctx,x,y,12*r,'#ffffff',1);
+ ctx.fillStyle='white';ctx.beginPath();ctx.arc(x,y,4.8*r,0,tau);ctx.fill();
+ const t=elapsed-s.birth;
+ if(t<.75){ctx.globalAlpha=(1-t/.75)**2;ctx.strokeStyle=c[2];ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,8+95*t,0,tau);ctx.stroke();ctx.globalAlpha=1}
+}
+const inks=palette.flatMap(row=>row.slice(3));
+// Batch trails by ink and weight to limit canvas state changes.
+const groups=Array.from({length:inks.length*2},()=>[]);
+function draw(){
+ ctx.drawImage(sky,0,0,W,H);ctx.globalCompositeOperation='lighter';
+ for(const s of stars)halo(ctx,s.x,s.y,unit*.36,palette[s.k][1],.115);
+ for(const group of groups)group.length=0;
+ for(const p of particles)groups[2*p.c+Number(p.size>1.28)].push(p);
+ groups.forEach((group,index)=>{
+  const ink=inks[index>>1];
+  ctx.strokeStyle=ctx.fillStyle=ink;
+  ctx.lineWidth=index%2 ? .94 : .49;
+  for(let j=0;j<12;j+=4){
+   ctx.globalAlpha=[.43,.21,.08][j/4];ctx.beginPath();
+   for(const p of group){
+    if(j>=p.n)continue;
+    const prev=(head-2*j+26)%24;
+    if(!j)ctx.moveTo(p.x,p.y+p.z);
+    else ctx.moveTo(p.trail[prev],p.trail[prev+1]);
+    for(let m=j;m<Math.min(j+4,p.n);m++){
+     const i=(head-2*m+24)%24;
+     ctx.lineTo(p.trail[i],p.trail[i+1]);
+    }
+   }
+   ctx.stroke();
+  }
+  ctx.globalAlpha=.98;
+  for(const p of group){
+   const w=p.size;
+   ctx.fillRect(p.x-w/2,p.y+p.z-w/2,w,w);
+  }
+  if(index%2){
+   ctx.globalAlpha=.065;
+   for(const p of group)ctx.fillRect(p.x-2,p.y+p.z-2,4,4);
+  }
+ });
+ ctx.globalAlpha=1;
+ for(const s of stars)sun(s);
+ ctx.globalCompositeOperation='source-over';
+ if(aim){ctx.strokeStyle='white';ctx.lineWidth=1;ctx.beginPath();ctx.arc(...aim,10,0,tau);ctx.stroke()}
+}
+function sync(){
+ $('undo').disabled=!historyStack.length;$('clear').disabled=!stars.length;
+ $('hint').style.opacity=stars.length&&historyStack.length?0:1;
+ $('status').textContent=stars.length+' stars';
+ draw();
+}
+function add(x,y){
+ historyStack.push(stars);
+ const s=star(x/W,y/H,color);
+ stars=[...stars,s];
+ if(stars.length===1)seed();
+ else {
+  const fraction=Math.max(.035,1/stars.length);
+  for(const p of particles)if(rand()<fraction)spawn(p,s);
+ }
+ chime(color);sync();
+}
+canvas.onclick=e=>{aim=null;add(e.clientX,e.clientY)};
+$('clear').onclick=()=>{historyStack.push(stars);stars=[];seed();sync()};
+function undo(){
+ if(!historyStack.length)return;
+ stars=historyStack.pop();
+ for(const s of stars){s.x=s.u*W;s.y=s.v*H}
+ seed();sync();
+}
+$('undo').onclick=undo;
+function playIcon(){
+ $('pause').setAttribute('aria-label',paused?'Play':'Pause');
+ $('pause').innerHTML='<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="'+(paused?'M6 3L21 12 6 21Z':'M6 4h4v16H6zM14 4h4v16h-4z')+'"/></svg>';
+}
+$('pause').onclick=()=>{paused=!paused;playIcon()};
+palette.forEach(([name,dark,light],i)=>{
+ const b=document.createElement('button');
+ b.style.setProperty('--light',light);b.style.setProperty('--color',dark);
+ b.setAttribute('aria-label',name+' star');b.setAttribute('aria-pressed',i===color);
+ b.onclick=()=>{
+  color=i;
+  Array.from($('colors').children).forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
+ };
+ $('colors').append(b);
+});
+let audio,volume,enabled=false;
+function chime(k){
+ if(!enabled)return;
+ const t=audio.currentTime;
+ for(const ratio of [1,2,3.01]){
+  const osc=audio.createOscillator(),gain=audio.createGain();
+  osc.frequency.value=[293.66,440,493.88,587.33][k]*ratio;
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.1/ratio,t+.035);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+3);
+  osc.connect(gain).connect(volume);osc.start();osc.stop(t+3);
+ }
+}
+$('sound').onclick=()=>{
+ if(!audio){
+  audio=new AudioContext();volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination);
+  for(const hz of [73.42,110,146.83,147.02,220.17]){
+   const osc=audio.createOscillator(),gain=audio.createGain();
+   osc.frequency.value=hz;gain.gain.value=.025;osc.connect(gain).connect(volume);osc.start();
+  }
+ }
+ audio.resume();enabled=!enabled;volume.gain.setTargetAtTime(enabled?1:0,audio.currentTime,.12);
+ $('sound').setAttribute('aria-pressed',enabled);
+ $('sound').setAttribute('aria-label',enabled?'Mute sound':'Enable sound');chime(color);
+};
+if(!document.fullscreenEnabled)$('expand').style.display='none';
+$('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onfullscreenchange=()=>$('expand').setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen');
+document.onkeydown=e=>{
+ if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo();return}
+ if(e.target.tagName==='BUTTON')return;
+ if(e.key===' '){e.preventDefault();$('pause').click()}
+ if(e.key.startsWith('Arrow')){
+  e.preventDefault();aim??=[W/2,H/2];
+  const i=+(e.key==='ArrowUp'||e.key==='ArrowDown'),sign=['ArrowUp','ArrowLeft'].includes(e.key)?-1:1;
+  aim[i]=Math.max(0,Math.min(i?H:W,aim[i]+sign*16));draw();
+ }
+ if(e.key==='Enter')add(...(aim||[W/2,H/2]));
+ if(e.key==='Escape'){aim=null;draw()}
+};
+let last=0,accum=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!paused&&stars.length){
+  accum+=dt;
+  if(accum>=1/60){
+   while(accum>=1/60){elapsed+=1/60;step(1/60);accum-=1/60}
+   draw();
+  }
+ }
+ requestAnimationFrame(frame);
+}
+stars=innerWidth<innerHeight?[star(.33,.55,0),star(.68,.35,1)]:[star(.35,.54,0),star(.66,.39,1)];
+stars.forEach(s=>s.birth=-1);
+if(matchMedia('(pointer:coarse)').matches)$('hint').lastChild.textContent='Tap anywhere to add a star';
+window.onresize=resize;
+resize();playIcon();sync();requestAnimationFrame(frame);
+</script>
+</html>
